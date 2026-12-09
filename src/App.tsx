@@ -1,0 +1,54 @@
+import type { ReactNode } from 'react'
+import { NavLink, Route, Routes } from 'react-router-dom'
+import { BarChart3, Library, Search, Settings } from 'lucide-react'
+import { LibraryPage, SearchPage, SettingsPage, StatsPage } from './pages/Placeholders'
+
+const navItems = [
+  { to: '/', label: 'Biblioteca', icon: Library, end: true },
+  { to: '/search', label: 'Buscar', icon: Search, end: false },
+  { to: '/stats', label: 'Stats', icon: BarChart3, end: false },
+  { to: '/settings', label: 'Ajustes', icon: Settings, end: false },
+]
+
+function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-full flex-col">
+      <main className="flex-1 px-4 pb-24 pt-6">{children}</main>
+
+      <nav className="fixed inset-x-0 bottom-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
+        <ul className="mx-auto flex max-w-lg">
+          {navItems.map(({ to, label, icon: Icon, end }) => (
+            <li key={to} className="flex-1">
+              <NavLink
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  [
+                    'flex min-h-14 flex-col items-center justify-center gap-1 text-xs',
+                    isActive ? 'text-ink' : 'text-ink-muted',
+                  ].join(' ')
+                }
+              >
+                <Icon size={20} aria-hidden />
+                {label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  )
+}
+
+export default function App() {
+  return (
+    <AppShell>
+      <Routes>
+        <Route path="/" element={<LibraryPage />} />
+        <Route path="/search" element={<SearchPage />} />
+        <Route path="/stats" element={<StatsPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+      </Routes>
+    </AppShell>
+  )
+}

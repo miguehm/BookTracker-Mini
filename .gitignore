@@ -1,25 +1,38 @@
+# --- Android (app Kotlin, se archiva en F8) ---
 *.iml
 .gradle
 /local.properties
-.DS_Store
 /build
 /captures
 .externalNativeBuild
 .cxx
-
-# Android Studio
 .idea/caches
 .idea/libraries
 .idea/modules.xml
 .idea/workspace.xml
 .idea/navEditor.xml
 .idea/assetWizardSettings.xml
-
-# Device Manager / AVD
 .idea/deviceManager.xml
 .idea/avd.xml
 .idea/devices.xml
 
-
-# Firebase
+# Firebase (solo applies a la app Kotlin; el port web no lo usa)
 google-services.json
+
+# --- Web (PWA + Capacitor) ---
+node_modules
+dist
+dist-ssr
+coverage
+*.local
+.env
+.env.*
+!.env.example
+
+# --- Capacitor android/ ---
+android/.gradle
+android/app/build
+android/build
+
+# --- Sistema ---
+.DS_Store
