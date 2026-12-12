@@ -55,10 +55,18 @@ export function LibraryPage() {
 
   return (
     <div className="mx-auto max-w-lg">
-      <header className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{t('Biblioteca')}</h1>
+      <header className="mb-6 flex items-start justify-between gap-3">
+        <div>
+          <h1 className="font-display text-[34px] leading-none">{t('Biblioteca')}</h1>
+          <p className="mt-2 text-[13px] text-ink-muted">
+            {t('{{total}} libros · {{reading}} leyendo', {
+              total: stats?.total ?? 0,
+              reading: stats?.reading ?? 0,
+            })}
+          </p>
+        </div>
 
-        <div className="flex gap-1">
+        <div className="flex items-center gap-1.5 pt-1">
           <button
             type="button"
             aria-label={t('Solo favoritos')}

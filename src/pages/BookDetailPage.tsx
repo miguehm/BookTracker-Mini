@@ -126,7 +126,7 @@ export function BookDetailPage() {
         </div>
 
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold leading-tight">{book.title}</h1>
+          <h1 className="font-display text-[28px] leading-tight">{book.title}</h1>
           <p className="mt-1 text-sm text-ink-muted">{book.authors.join(', ')}</p>
 
           <label htmlFor="book-status" className="mt-3 block text-xs text-ink-muted">
@@ -148,7 +148,7 @@ export function BookDetailPage() {
       </div>
 
       <section className="mt-6">
-        <h2 className="text-sm text-ink-muted">{t('Valoración')}</h2>
+        <h2 className="overline">{t('Valoración')}</h2>
         <RatingInput value={book.rating} onChange={(rating) => void updateBook(bookId, { rating })} />
       </section>
 

@@ -21,24 +21,24 @@ function AppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
   return (
     <div className="flex min-h-full flex-col">
-      <main className="flex-1 px-4 pb-24 pt-6">{children}</main>
+      <main className="flex-1 px-5 pb-24 pt-7">{children}</main>
 
-      <nav className="fixed inset-x-0 bottom-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
+      <nav className="fixed inset-x-0 bottom-0 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         <ul className="mx-auto flex max-w-lg">
           {navItems.map(({ to, label, icon: Icon, end }) => (
             <li key={to} className="flex-1">
-              <NavLink
-                to={to}
-                end={end}
-                className={({ isActive }) =>
-                  [
-                    'flex min-h-14 flex-col items-center justify-center gap-1 text-xs',
-                    isActive ? 'text-ink' : 'text-ink-muted',
-                  ].join(' ')
-                }
-              >
-                <Icon size={20} aria-hidden />
-                {t(label)}
+              <NavLink to={to} end={end} className="block">
+                {({ isActive }) => (
+                  <span
+                    className={[
+                      'flex min-h-14 flex-col items-center justify-center gap-1 text-[10.5px] uppercase tracking-[0.09em] transition-colors',
+                      isActive ? 'text-terracotta' : 'text-ink-muted',
+                    ].join(' ')}
+                  >
+                    <Icon size={18} strokeWidth={isActive ? 2 : 1.6} aria-hidden />
+                    {t(label)}
+                  </span>
+                )}
               </NavLink>
             </li>
           ))}

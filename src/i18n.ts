@@ -74,6 +74,9 @@ const en: Record<string, string> = {
   Leídos: 'Read',
   Promedio: 'Average',
   '{{favorites}} en favoritos · {{total}} en total': '{{favorites}} favorites · {{total}} total',
+  '{{total}} libros · {{reading}} leyendo': '{{total}} books · {{reading}} reading',
+  'Marca un libro como terminado y aquí empezará tu historial.':
+    'Mark a book as finished and your history starts here.',
 
   Tema: 'Theme',
   Sistema: 'System',

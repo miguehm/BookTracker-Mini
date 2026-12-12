@@ -8,10 +8,11 @@ interface EmptyStateProps {
 
 export function EmptyState({ title, hint, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-line px-6 py-12 text-center">
-      <p className="font-medium">{title}</p>
-      {hint && <p className="max-w-xs text-sm text-ink-muted">{hint}</p>}
-      {action}
+    <div className="flex flex-col items-center px-6 py-14 text-center">
+      <span aria-hidden className="mb-5 block h-px w-10 bg-line" />
+      <p className="font-display text-[26px] leading-tight text-ink">{title}</p>
+      {hint && <p className="mt-2 max-w-[30ch] text-sm leading-relaxed text-ink-muted">{hint}</p>}
+      {action && <div className="mt-6">{action}</div>}
     </div>
   )
 }
