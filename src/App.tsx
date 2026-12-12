@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { NavLink, Route, Routes } from 'react-router-dom'
 import { BarChart3, Library, Search, Settings } from 'lucide-react'
 import { LibraryPage } from './pages/LibraryPage'
-import { SearchPage, SettingsPage, StatsPage } from './pages/Placeholders'
+import { SearchPage } from './pages/SearchPage'
+import { SettingsPage, StatsPage } from './pages/Placeholders'
 
 const navItems = [
   { to: '/', label: 'Biblioteca', icon: Library, end: true },

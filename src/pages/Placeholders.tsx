@@ -1,8 +1,4 @@
-/** Rutas vacías de F0. Se sustituyen en F3–F6. */
-export function SearchPage() {
-  return <h1 className="text-2xl font-semibold">Buscar</h1>
-}
-
+/** Rutas vacías de F0. Se sustituyen en F5–F6. */
 export function StatsPage() {
   return <h1 className="text-2xl font-semibold">Estadísticas</h1>
 }
