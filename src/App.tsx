@@ -1,12 +1,14 @@
 import { useEffect, type ReactNode } from 'react'
 import { NavLink, Route, Routes } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { BarChart3, Library, Search, Settings } from 'lucide-react'
 import { LibraryPage } from './pages/LibraryPage'
 import { SearchPage } from './pages/SearchPage'
 import { BookDetailPage } from './pages/BookDetailPage'
 import { StatsPage } from './pages/StatsPage'
 import { SettingsPage } from './pages/SettingsPage'
-import { applyTheme, getTheme } from './db/settings'
+import { applyTheme, getSetting, getTheme } from './db/settings'
+import i18n from './i18n'
 
 const navItems = [
   { to: '/', label: 'Biblioteca', icon: Library, end: true },
@@ -16,6 +18,7 @@ const navItems = [
 ]
 
 function AppShell({ children }: { children: ReactNode }) {
+  const { t } = useTranslation()
   return (
     <div className="flex min-h-full flex-col">
       <main className="flex-1 px-4 pb-24 pt-6">{children}</main>
@@ -35,7 +38,7 @@ function AppShell({ children }: { children: ReactNode }) {
                 }
               >
                 <Icon size={20} aria-hidden />
-                {label}
+                {t(label)}
               </NavLink>
             </li>
           ))}
@@ -48,6 +51,10 @@ function AppShell({ children }: { children: ReactNode }) {
 export default function App() {
   useEffect(() => {
     void getTheme().then(applyTheme)
+    void getSetting('language', 'es').then((lang) => {
+      void i18n.changeLanguage(lang)
+      document.documentElement.lang = lang
+    })
   }, [])
 
   return (

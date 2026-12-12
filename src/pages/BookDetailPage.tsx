@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -12,7 +13,7 @@ import { fetchAsDataUrl, shareImage } from '@/lib/share'
 const STATUS_LABEL: Record<ReadingStatus, string> = {
   TO_READ: 'Por leer',
   READING: 'Leyendo',
-  FINISHED: 'Terminado',
+  FINISHED: 'Terminados',
 }
 
 function toDateInput(value: number | null): string {
@@ -26,6 +27,7 @@ function fromDateInput(value: string): number | null {
 }
 
 export function BookDetailPage() {
+  const { t } = useTranslation()
   const { id } = useParams()
   const navigate = useNavigate()
   const bookId = Number(id)
@@ -45,9 +47,9 @@ export function BookDetailPage() {
   if (!book) {
     return (
       <div className="mx-auto max-w-lg">
-        <p className="text-ink-muted">Libro no encontrado.</p>
+        <p className="text-ink-muted">{t('Libro no encontrado.')}</p>
         <Link to="/" className="mt-2 inline-block text-sm underline">
-          Volver a la biblioteca
+          {t('Volver a la biblioteca')}
         </Link>
       </div>
     )
@@ -69,30 +71,30 @@ export function BookDetailPage() {
     const node = cardRef.current
     if (!node) return
 
-    setShareStatus('Generando…')
+    setShareStatus(t('Generando…'))
     try {
       const dataUrl = cover ? await fetchAsDataUrl(cover) : null
       setCoverData(dataUrl)
       await new Promise((resolve) => setTimeout(resolve, 80))
 
       const outcome = await shareImage(node, `booktracker-${bookId}.png`)
-      setShareStatus(outcome === 'shared' ? 'Compartido' : 'Imagen descargada')
+      setShareStatus(outcome === 'shared' ? t('Compartido') : t('Imagen descargada'))
     } catch {
-      setShareStatus('No se pudo generar la imagen')
+      setShareStatus(t('No se pudo generar la imagen'))
     }
   }
 
   return (
     <div className="mx-auto max-w-lg">
       <div className="mb-4 flex items-center justify-between">
-        <Link to="/" aria-label="Volver" className="rounded-full p-2 text-ink-muted">
+        <Link to="/" aria-label={t('Volver')} className="rounded-full p-2 text-ink-muted">
           <ArrowLeft size={20} />
         </Link>
 
         <div className="flex gap-1">
           <button
             type="button"
-            aria-label={book.isFavorite ? 'Quitar de favoritos' : 'Marcar como favorito'}
+            aria-label={book.isFavorite ? t('Quitar de favoritos') : t('Marcar como favorito')}
             aria-pressed={book.isFavorite}
             onClick={() => void updateBook(bookId, { isFavorite: !book.isFavorite })}
             className="rounded-full p-2 text-ink-muted"
@@ -101,7 +103,7 @@ export function BookDetailPage() {
           </button>
           <button
             type="button"
-            aria-label="Compartir"
+            aria-label={t('Compartir')}
             onClick={() => void handleShare()}
             className="rounded-full p-2 text-ink-muted"
           >
@@ -109,7 +111,7 @@ export function BookDetailPage() {
           </button>
           <button
             type="button"
-            aria-label="Borrar libro"
+            aria-label={t('Borrar libro')}
             onClick={() => setConfirmingDelete(true)}
             className="rounded-full p-2 text-ink-muted"
           >
@@ -128,7 +130,7 @@ export function BookDetailPage() {
           <p className="mt-1 text-sm text-ink-muted">{book.authors.join(', ')}</p>
 
           <label htmlFor="book-status" className="mt-3 block text-xs text-ink-muted">
-            Estado
+            {t('Estado')}
           </label>
           <select
             id="book-status"
@@ -138,7 +140,7 @@ export function BookDetailPage() {
           >
             {(Object.keys(STATUS_LABEL) as ReadingStatus[]).map((status) => (
               <option key={status} value={status}>
-                {STATUS_LABEL[status]}
+                {t(STATUS_LABEL[status])}
               </option>
             ))}
           </select>
@@ -146,13 +148,13 @@ export function BookDetailPage() {
       </div>
 
       <section className="mt-6">
-        <h2 className="text-sm text-ink-muted">Valoración</h2>
+        <h2 className="text-sm text-ink-muted">{t('Valoración')}</h2>
         <RatingInput value={book.rating} onChange={(rating) => void updateBook(bookId, { rating })} />
       </section>
 
       <section className="mt-5">
         <label htmlFor="book-review" className="text-sm text-ink-muted">
-          Reseña
+          {t('Reseña')}
         </label>
         <textarea
           id="book-review"
@@ -167,7 +169,7 @@ export function BookDetailPage() {
       <section className="mt-5 grid grid-cols-2 gap-3">
         <div>
           <label htmlFor="book-start" className="text-sm text-ink-muted">
-            Empezado
+            {t('Empezado')}
           </label>
           <input
             id="book-start"
@@ -181,7 +183,7 @@ export function BookDetailPage() {
         </div>
         <div>
           <label htmlFor="book-finish" className="text-sm text-ink-muted">
-            Terminado
+            {t('Fecha de fin')}
           </label>
           <input
             id="book-finish"
@@ -205,8 +207,8 @@ export function BookDetailPage() {
 
       <ConfirmDialog
         open={confirmingDelete}
-        title="¿Borrar libro?"
-        message={`«${book.title}» saldrá de tu biblioteca.`}
+        title={t('¿Borrar libro?')}
+        message={t('«{{title}}» saldrá de tu biblioteca.', { title: book.title })}
         onConfirm={() => {
           void removeBook(bookId).then(() => navigate('/'))
         }}

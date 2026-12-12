@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 
 interface AddBookDialogProps {
   open: boolean
@@ -7,6 +8,7 @@ interface AddBookDialogProps {
 }
 
 export function AddBookDialog({ open, onClose, onSave }: AddBookDialogProps) {
+  const { t } = useTranslation()
   const [title, setTitle] = useState('')
   const [authors, setAuthors] = useState('')
 
@@ -33,13 +35,13 @@ export function AddBookDialog({ open, onClose, onSave }: AddBookDialogProps) {
     <div className="fixed inset-0 z-20 flex items-end justify-center bg-black/40 p-4 sm:items-center">
       <form
         onSubmit={handleSubmit}
-        aria-label="Añadir libro"
+        aria-label={t('Añadir libro')}
         className="w-full max-w-sm rounded-2xl bg-surface p-5"
       >
-        <h2 className="mb-4 text-lg font-semibold">Añadir libro</h2>
+        <h2 className="mb-4 text-lg font-semibold">{t('Añadir libro')}</h2>
 
         <label htmlFor="book-title" className="block text-sm text-ink-muted">
-          Título
+          {t('Título')}
         </label>
         <input
           id="book-title"
@@ -51,7 +53,7 @@ export function AddBookDialog({ open, onClose, onSave }: AddBookDialogProps) {
         />
 
         <label htmlFor="book-authors" className="block text-sm text-ink-muted">
-          Autores (separados por coma)
+          {t('Autores (separados por coma)')}
         </label>
         <input
           id="book-authors"
@@ -66,13 +68,13 @@ export function AddBookDialog({ open, onClose, onSave }: AddBookDialogProps) {
             onClick={onClose}
             className="rounded-lg px-4 py-2 text-sm text-ink-muted"
           >
-            Cancelar
+            {t('Cancelar')}
           </button>
           <button
             type="submit"
             className="rounded-lg bg-terracotta px-4 py-2 text-sm font-medium text-ink"
           >
-            Guardar
+            {t('Guardar')}
           </button>
         </div>
       </form>

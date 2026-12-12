@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Heart, Trash2 } from 'lucide-react'
 import type { Book } from '@/db/schema'
 import { RatingStars } from './RatingStars'
@@ -10,6 +11,7 @@ interface BookRowProps {
 }
 
 export function BookRow({ book, onToggleFavorite, onDelete }: BookRowProps) {
+  const { t } = useTranslation()
   const cover = book.formats['image/jpeg'] ?? book.formats['image/png']
 
   return (
@@ -35,7 +37,7 @@ export function BookRow({ book, onToggleFavorite, onDelete }: BookRowProps) {
       <div className="flex flex-col items-center gap-1">
         <button
           type="button"
-          aria-label={book.isFavorite ? 'Quitar de favoritos' : 'Marcar como favorito'}
+          aria-label={book.isFavorite ? t('Quitar de favoritos') : t('Marcar como favorito')}
           aria-pressed={book.isFavorite}
           onClick={() => onToggleFavorite(book)}
           className="rounded-full p-2 text-ink-muted hover:bg-arena/50"
@@ -44,7 +46,7 @@ export function BookRow({ book, onToggleFavorite, onDelete }: BookRowProps) {
         </button>
         <button
           type="button"
-          aria-label={`Borrar ${book.title}`}
+          aria-label={t('Borrar {{title}}', { title: book.title })}
           onClick={() => onDelete(book)}
           className="rounded-full p-2 text-ink-muted hover:bg-arena/50"
         >

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useTranslation } from 'react-i18next'
 import { Heart, Plus } from 'lucide-react'
 import { getStats, listBooks, removeBook, saveBook, updateBook } from '@/db/books'
 import type { Book, ReadingStatus } from '@/db/schema'
@@ -10,6 +11,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { StatusTabs } from '@/components/StatusTabs'
 
 export function LibraryPage() {
+  const { t } = useTranslation()
   const [status, setStatus] = useState<ReadingStatus>('TO_READ')
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -54,12 +56,12 @@ export function LibraryPage() {
   return (
     <div className="mx-auto max-w-lg">
       <header className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Biblioteca</h1>
+        <h1 className="text-2xl font-semibold">{t('Biblioteca')}</h1>
 
         <div className="flex gap-1">
           <button
             type="button"
-            aria-label="Solo favoritos"
+            aria-label={t('Solo favoritos')}
             aria-pressed={favoritesOnly}
             onClick={() => setFavoritesOnly((value) => !value)}
             className={[
@@ -72,7 +74,7 @@ export function LibraryPage() {
 
           <button
             type="button"
-            aria-label="Añadir libro"
+            aria-label={t('Añadir libro')}
             onClick={() => setAdding(true)}
             className="rounded-full bg-terracotta p-2 text-ink"
           >
@@ -86,11 +88,11 @@ export function LibraryPage() {
       {books.length === 0 ? (
         <div className="mt-4">
           <EmptyState
-            title={favoritesOnly ? 'Sin favoritos' : 'Nada por aquí'}
+            title={favoritesOnly ? t('Sin favoritos') : t('Nada por aquí')}
             hint={
               favoritesOnly
-                ? 'Marca un libro con el corazón para verlo en esta lista.'
-                : 'Añade un libro a mano o búscalo en las tres fuentes.'
+                ? t('Marca un libro con el corazón para verlo en esta lista.')
+                : t('Añade un libro a mano o búscalo en las tres fuentes.')
             }
             action={
               <button
@@ -98,7 +100,7 @@ export function LibraryPage() {
                 onClick={() => setAdding(true)}
                 className="rounded-lg bg-terracotta px-4 py-2 text-sm font-medium text-ink"
               >
-                Añadir el primero
+                {t('Añadir el primero')}
               </button>
             }
           />
@@ -120,8 +122,12 @@ export function LibraryPage() {
 
       <ConfirmDialog
         open={pendingDelete !== null}
-        title="¿Borrar libro?"
-        message={pendingDelete ? `«${pendingDelete.title}» saldrá de tu biblioteca.` : undefined}
+        title={t('¿Borrar libro?')}
+        message={
+          pendingDelete
+            ? t('«{{title}}» saldrá de tu biblioteca.', { title: pendingDelete.title })
+            : undefined
+        }
         onConfirm={() => void handleDelete()}
         onCancel={() => setPendingDelete(null)}
       />

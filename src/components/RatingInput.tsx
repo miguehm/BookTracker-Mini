@@ -1,4 +1,5 @@
 import { Star } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 interface RatingInputProps {
   value: number | null
@@ -6,6 +7,7 @@ interface RatingInputProps {
 }
 
 export function RatingInput({ value, onChange }: RatingInputProps) {
+  const { t } = useTranslation()
   return (
     <div className="flex items-center gap-1">
       {[1, 2, 3, 4, 5].map((n) => {
@@ -15,7 +17,7 @@ export function RatingInput({ value, onChange }: RatingInputProps) {
           <button
             key={n}
             type="button"
-            aria-label={`${n} ${n === 1 ? 'estrella' : 'estrellas'}`}
+            aria-label={t(n === 1 ? '{{n}} estrella' : '{{n}} estrellas', { n })}
             aria-pressed={filled}
             onClick={() => onChange(filled && n === value ? null : n)}
             className="rounded p-1"
