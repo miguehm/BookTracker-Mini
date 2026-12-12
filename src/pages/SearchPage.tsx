@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Search } from 'lucide-react'
-import { searchBooks, SearchError, type BookSource, type SearchResult } from '@/api/books'
+import { searchBooks, SearchError, type BookSource, type SearchResult, type SourceFailure } from '@/api/books'
 import { saveBook } from '@/db/books'
+import { getSetting } from '@/db/settings'
 import type { Book } from '@/db/schema'
 import { EmptyState } from '@/components/EmptyState'
 
@@ -18,16 +20,16 @@ function toBook(result: SearchResult): Book {
 }
 
 export function SearchPage() {
+  const [searchParams] = useSearchParams()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchResult[] | null>(null)
-  const [failures, setFailures] = useState<BookSource[]>([])
+  const [failures, setFailures] = useState<SourceFailure[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [addedIds, setAddedIds] = useState<number[]>([])
 
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault()
-    const clean = query.trim()
+  async function runSearch(term: string) {
+    const clean = term.trim()
     if (clean.length === 0) return
 
     setLoading(true)
@@ -35,7 +37,8 @@ export function SearchPage() {
     setAddedIds([])
 
     try {
-      const outcome = await searchBooks(clean)
+      const googleApiKey = await getSetting('googleApiKey', '')
+      const outcome = await searchBooks(clean, { googleApiKey: googleApiKey || undefined })
       setResults(outcome.results)
       setFailures(outcome.failures)
     } catch (err) {
@@ -46,6 +49,21 @@ export function SearchPage() {
       setLoading(false)
     }
   }
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    void runSearch(query)
+  }
+
+  const initialQuery = searchParams.get('q')
+  useEffect(() => {
+    if (initialQuery) {
+      setQuery(initialQuery)
+      void runSearch(initialQuery)
+    }
+    // Solo al montar: la query de la URL es el punto de partida.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   async function handleAdd(result: SearchResult) {
     await saveBook({ ...toBook(result), dateAdded: Date.now() })
@@ -76,7 +94,7 @@ export function SearchPage() {
 
       {failures.length > 0 && (
         <p className="mt-3 rounded-lg bg-arena/40 px-3 py-2 text-sm text-ink-muted">
-          Sin respuesta de: {failures.map((f) => SOURCE_LABEL[f]).join(', ')}
+          Sin respuesta: {failures.map((f) => `${SOURCE_LABEL[f.source]} (${f.reason})`).join(' · ')}
         </p>
       )}
 

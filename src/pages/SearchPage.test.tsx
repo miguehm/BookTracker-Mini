@@ -1,7 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { SearchPage } from './SearchPage'
 import { clearLibrary, listBooks } from '@/db/books'
+
+function renderSearch() {
+  return render(
+    <MemoryRouter>
+      <SearchPage />
+    </MemoryRouter>,
+  )
+}
 
 const gutendexBody = {
   results: [
@@ -35,13 +44,13 @@ describe('SearchPage', () => {
       }),
     )
 
-    render(<SearchPage />)
+    renderSearch()
 
     fireEvent.change(screen.getByLabelText('Buscar libros'), { target: { value: 'dune' } })
     fireEvent.click(screen.getByRole('button', { name: 'Buscar' }))
 
     expect(await screen.findByText('Dune')).toBeInTheDocument()
-    expect(screen.getByText(/Sin respuesta de: Open Library, Google Books/)).toBeInTheDocument()
+    expect(screen.getByText(/Sin respuesta: Open Library/)).toBeInTheDocument()
   })
 
   it('añade un resultado a la biblioteca', async () => {
@@ -56,7 +65,7 @@ describe('SearchPage', () => {
       ),
     )
 
-    render(<SearchPage />)
+    renderSearch()
 
     fireEvent.change(screen.getByLabelText('Buscar libros'), { target: { value: 'dune' } })
     fireEvent.click(screen.getByRole('button', { name: 'Buscar' }))
@@ -77,13 +86,11 @@ describe('SearchPage', () => {
       vi.fn(() => Promise.resolve({ ok: false, status: 500, json: async () => ({}) } as Response)),
     )
 
-    render(<SearchPage />)
+    renderSearch()
 
     fireEvent.change(screen.getByLabelText('Buscar libros'), { target: { value: 'dune' } })
     fireEvent.click(screen.getByRole('button', { name: 'Buscar' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'No ha respondido ninguna de las tres fuentes',
-    )
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ninguna fuente ha respondido')
   })
 })

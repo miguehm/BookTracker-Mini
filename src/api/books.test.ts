@@ -99,7 +99,7 @@ describe('searchBooks', () => {
 
     const { results, failures } = await searchBooks('dune')
 
-    expect(failures).toEqual(['gutendex'])
+    expect(failures.map((f) => f.source)).toEqual(['gutendex'])
     expect(results).toHaveLength(2)
   })
 
@@ -144,5 +144,21 @@ describe('searchBooks', () => {
 
     await expect(searchBooks('   ')).resolves.toEqual({ results: [], failures: [] })
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('descarta registros inválidos sin tumbar la fuente', async () => {
+    const withJunk = {
+      docs: [{ key: '/works/OL1W', title: 'Bueno' }, { title: 'sin key' }],
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(jsonResponse(url.includes('openlibrary') ? withJunk : {})),
+      ),
+    )
+
+    const { results } = await searchBooks('x')
+    expect(results).toHaveLength(1)
+    expect(results[0].title).toBe('Bueno')
   })
 })

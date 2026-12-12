@@ -7,62 +7,72 @@ export interface SearchResult extends Book {
   source: BookSource
 }
 
+export interface SourceFailure {
+  source: BookSource
+  reason: string
+}
+
 export interface SearchOutcome {
   results: SearchResult[]
-  failures: BookSource[]
+  failures: SourceFailure[]
 }
 
 export class SearchError extends Error {}
 
-const formatsSchema = z
-  .record(z.string(), z.union([z.string(), z.null()]))
-  .transform((obj) =>
-    Object.fromEntries(
-      Object.entries(obj).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+export interface SearchOptions {
+  language?: string
+  googleApiKey?: string
+  signal?: AbortSignal
+}
+
+const PLACEHOLDER_TITLE = 'Sin título'
+const PLACEHOLDER_AUTHOR = 'Desconocido'
+
+/** Gutendex puede colgarse sin cerrar la conexión: sin esto la búsqueda no termina. */
+const SOURCE_TIMEOUT_MS = 9000
+
+function cleanFormats(value: unknown): Record<string, string> {
+  if (!value || typeof value !== 'object') return {}
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string',
     ),
   )
+}
 
-const gutendexSchema = z.object({
-  results: z.array(
-    z.object({
-      id: z.number(),
-      title: z.string(),
-      authors: z.array(z.object({ name: z.string() })).default([]),
-      subjects: z.array(z.string()).default([]),
-      languages: z.array(z.string()).default([]),
-      formats: formatsSchema.default({}),
-    }),
-  ),
+/**
+ * Se valida **elemento a elemento**: un registro raro de cualquiera de las tres
+ * APIs no puede tumbar la fuente entera, que es lo que pasaba validando el array.
+ */
+const gutendexItem = z.object({
+  id: z.number(),
+  title: z.string().nullish(),
+  authors: z.array(z.object({ name: z.string() })).nullish(),
+  subjects: z.array(z.string()).nullish(),
+  languages: z.array(z.string()).nullish(),
+  formats: z.unknown().optional(),
 })
 
-const openLibrarySchema = z.object({
-  docs: z.array(
-    z.object({
-      key: z.string(),
-      title: z.string().optional(),
-      author_name: z.array(z.string()).optional(),
-      subject: z.array(z.string()).optional(),
-      language: z.array(z.string()).optional(),
-      cover_i: z.number().optional(),
-    }),
-  ),
+const openLibraryItem = z.object({
+  key: z.string(),
+  title: z.string().nullish(),
+  author_name: z.array(z.string()).nullish(),
+  subject: z.array(z.string()).nullish(),
+  language: z.array(z.string()).nullish(),
+  cover_i: z.number().nullish(),
 })
 
-const googleBooksSchema = z.object({
-  items: z
-    .array(
-      z.object({
-        id: z.string(),
-        volumeInfo: z.object({
-          title: z.string().optional(),
-          authors: z.array(z.string()).optional(),
-          categories: z.array(z.string()).optional(),
-          language: z.string().optional(),
-          imageLinks: z.object({ thumbnail: z.string().optional() }).optional(),
-        }),
-      }),
-    )
-    .optional(),
+const googleItem = z.object({
+  id: z.string(),
+  volumeInfo: z
+    .object({
+      title: z.string().nullish(),
+      authors: z.array(z.string()).nullish(),
+      categories: z.array(z.string()).nullish(),
+      language: z.string().nullish(),
+      imageLinks: z.object({ thumbnail: z.string().nullish() }).nullish(),
+    })
+    .nullish(),
 })
 
 /** Réplica de `String.hashCode()` de Kotlin, para conservar los ids del DAO. */
@@ -74,29 +84,37 @@ export function kotlinHash(input: string): number {
   return hash
 }
 
-async function getJson<T>(url: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(url, { signal })
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  return schema.parse(await response.json())
+function asArray(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : []
 }
 
-const PLACEHOLDER_AUTHOR = 'Desconocido'
+async function getJson(url: string, signal?: AbortSignal): Promise<unknown> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), SOURCE_TIMEOUT_MS)
 
-async function searchGutendex(query: string, signal?: AbortSignal): Promise<SearchResult[]> {
-  const data = await getJson(
-    `https://gutendex.com/books/?search=${encodeURIComponent(query)}&page=1`,
-    gutendexSchema,
-    signal,
-  )
+  if (signal) {
+    if (signal.aborted) controller.abort()
+    else signal.addEventListener('abort', () => controller.abort(), { once: true })
+  }
 
-  return data.results.map((item) => ({
-    id: item.id,
-    source: 'gutendex',
-    title: item.title,
-    authors: item.authors.map((a) => a.name),
-    subjects: item.subjects,
-    languages: item.languages,
-    formats: item.formats,
+  try {
+    const response = await fetch(url, { signal: controller.signal })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    return await response.json()
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error('sin respuesta')
+    throw error
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+function baseBook(overrides: Partial<Book> & Pick<Book, 'id' | 'title'>): Book {
+  return {
+    authors: [],
+    subjects: [],
+    languages: [],
+    formats: {},
     readingStatus: 'TO_READ',
     rating: null,
     startDate: null,
@@ -104,68 +122,101 @@ async function searchGutendex(query: string, signal?: AbortSignal): Promise<Sear
     review: null,
     isFavorite: false,
     dateAdded: Date.now(),
-  }))
+    ...overrides,
+  }
 }
 
-async function searchOpenLibrary(query: string, signal?: AbortSignal): Promise<SearchResult[]> {
-  const data = await getJson(
-    `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=20`,
-    openLibrarySchema,
+async function searchGutendex(query: string, signal?: AbortSignal): Promise<SearchResult[]> {
+  const data = (await getJson(
+    `https://gutendex.com/books/?search=${encodeURIComponent(query)}&page=1`,
     signal,
-  )
+  )) as { results?: unknown }
 
-  return data.docs.map((doc) => {
-    const formats: Record<string, string> = doc.cover_i
-      ? { 'image/jpeg': `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg` }
-      : {}
+  return asArray(data.results).flatMap((raw) => {
+    const parsed = gutendexItem.safeParse(raw)
+    if (!parsed.success) return []
 
-    return {
-      id: kotlinHash(doc.key) + 1_000_000,
-      source: 'openlibrary' as const,
-      title: doc.title ?? PLACEHOLDER_AUTHOR,
-      authors: doc.author_name ?? [PLACEHOLDER_AUTHOR],
-      subjects: (doc.subject ?? []).slice(0, 5),
-      languages: doc.language ?? [],
-      formats,
-      readingStatus: 'TO_READ' as const,
-      rating: null,
-      startDate: null,
-      finishDate: null,
-      review: null,
-      isFavorite: false,
-      dateAdded: Date.now(),
-    }
+    const item = parsed.data
+    return [
+      {
+        ...baseBook({
+          id: item.id,
+          title: item.title ?? PLACEHOLDER_TITLE,
+          authors: item.authors?.map((author) => author.name) ?? [],
+          subjects: item.subjects ?? [],
+          languages: item.languages ?? [],
+          formats: cleanFormats(item.formats),
+        }),
+        source: 'gutendex' as const,
+      },
+    ]
   })
 }
 
-async function searchGoogleBooks(query: string, signal?: AbortSignal): Promise<SearchResult[]> {
-  const data = await getJson(
-    `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=20`,
-    googleBooksSchema,
+async function searchOpenLibrary(
+  query: string,
+  signal?: AbortSignal,
+): Promise<SearchResult[]> {
+  const data = (await getJson(
+    `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=20`,
     signal,
-  )
+  )) as { docs?: unknown }
 
-  return (data.items ?? []).map((item) => {
-    const info = item.volumeInfo
-    const thumbnail = info.imageLinks?.thumbnail?.replace('http://', 'https://')
-    const formats: Record<string, string> = thumbnail ? { 'image/jpeg': thumbnail } : {}
+  return asArray(data.docs).flatMap((raw) => {
+    const parsed = openLibraryItem.safeParse(raw)
+    if (!parsed.success) return []
 
-    return {
-      id: kotlinHash(item.id) + 2_000_000,
-      source: 'google' as const,
-      title: info.title ?? PLACEHOLDER_AUTHOR,
-      authors: info.authors ?? [PLACEHOLDER_AUTHOR],
-      subjects: info.categories ?? [],
-      languages: info.language ? [info.language] : [],
-      formats,
-      readingStatus: 'TO_READ' as const,
-      rating: null,
-      startDate: null,
-      finishDate: null,
-      review: null,
-      isFavorite: false,
-      dateAdded: Date.now(),
-    }
+    const doc = parsed.data
+    return [
+      {
+        ...baseBook({
+          id: kotlinHash(doc.key) + 1_000_000,
+          title: doc.title ?? PLACEHOLDER_TITLE,
+          authors: doc.author_name ?? [PLACEHOLDER_AUTHOR],
+          subjects: (doc.subject ?? []).slice(0, 5),
+          languages: doc.language ?? [],
+          formats: doc.cover_i
+            ? { 'image/jpeg': `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg` }
+            : {},
+        }),
+        source: 'openlibrary' as const,
+      },
+    ]
+  })
+}
+
+async function searchGoogleBooks(
+  query: string,
+  options: SearchOptions,
+): Promise<SearchResult[]> {
+  const params = new URLSearchParams({ q: query, maxResults: '20' })
+  if (options.googleApiKey) params.set('key', options.googleApiKey)
+
+  const data = (await getJson(
+    `https://www.googleapis.com/books/v1/volumes?${params.toString()}`,
+    options.signal,
+  )) as { items?: unknown }
+
+  return asArray(data.items).flatMap((raw) => {
+    const parsed = googleItem.safeParse(raw)
+    if (!parsed.success) return []
+
+    const info = parsed.data.volumeInfo
+    const thumbnail = info?.imageLinks?.thumbnail?.replace('http://', 'https://')
+
+    return [
+      {
+        ...baseBook({
+          id: kotlinHash(parsed.data.id) + 2_000_000,
+          title: info?.title ?? PLACEHOLDER_TITLE,
+          authors: info?.authors ?? [PLACEHOLDER_AUTHOR],
+          subjects: info?.categories ?? [],
+          languages: info?.language ? [info.language] : [],
+          formats: thumbnail ? { 'image/jpeg': thumbnail } : {},
+        }),
+        source: 'google' as const,
+      },
+    ]
   })
 }
 
@@ -179,32 +230,37 @@ function dedupeKey(book: Book): string {
  */
 export async function searchBooks(
   query: string,
-  options: { language?: string; signal?: AbortSignal } = {},
+  options: SearchOptions = {},
 ): Promise<SearchOutcome> {
   const clean = query.trim()
   if (clean.length === 0) return { results: [], failures: [] }
 
-  const sources: Array<[BookSource, (q: string, s?: AbortSignal) => Promise<SearchResult[]>]> = [
-    ['gutendex', searchGutendex],
-    ['openlibrary', searchOpenLibrary],
-    ['google', searchGoogleBooks],
-  ]
+  const settled = await Promise.allSettled([
+    searchGutendex(clean, options.signal),
+    searchOpenLibrary(clean, options.signal),
+    searchGoogleBooks(clean, options),
+  ])
 
-  const settled = await Promise.allSettled(
-    sources.map(([, search]) => search(clean, options.signal)),
-  )
-
+  const names: BookSource[] = ['gutendex', 'openlibrary', 'google']
   const results: SearchResult[] = []
-  const failures: BookSource[] = []
+  const failures: SourceFailure[] = []
 
   settled.forEach((outcome, index) => {
-    const [name] = sources[index]
-    if (outcome.status === 'fulfilled') results.push(...outcome.value)
-    else failures.push(name)
+    if (outcome.status === 'fulfilled') {
+      results.push(...outcome.value)
+      return
+    }
+
+    const error = outcome.reason
+    const reason =
+      error instanceof Error ? error.message : typeof error === 'string' ? error : 'error'
+    failures.push({ source: names[index], reason })
   })
 
-  if (results.length === 0 && failures.length === sources.length) {
-    throw new SearchError('No ha respondido ninguna de las tres fuentes')
+  if (results.length === 0 && failures.length === names.length) {
+    throw new SearchError(
+      `Ninguna fuente ha respondido (${failures.map((f) => f.reason).join(', ')})`,
+    )
   }
 
   const language = options.language

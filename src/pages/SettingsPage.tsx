@@ -16,6 +16,8 @@ export function SettingsPage() {
 
   const profileName = useLiveQuery(() => getSetting('profileName', ''), [])
   const [nameDraft, setNameDraft] = useState('')
+  const googleKey = useLiveQuery(() => getSetting('googleApiKey', ''), [])
+  const [keyDraft, setKeyDraft] = useState('')
 
   useEffect(() => {
     void getTheme().then((mode) => {
@@ -27,6 +29,10 @@ export function SettingsPage() {
   useEffect(() => {
     if (profileName !== undefined) setNameDraft(profileName)
   }, [profileName])
+
+  useEffect(() => {
+    if (googleKey !== undefined) setKeyDraft(googleKey)
+  }, [googleKey])
 
   async function handleExport() {
     const json = await exportLibrary()
@@ -88,6 +94,23 @@ export function SettingsPage() {
           placeholder="Cómo quieres que te llame la app"
           className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm"
         />
+      </section>
+
+      <section>
+        <label htmlFor="google-key" className="mb-2 block text-sm text-ink-muted">
+          Google Books — API key (opcional)
+        </label>
+        <input
+          id="google-key"
+          value={keyDraft}
+          onChange={(event) => setKeyDraft(event.target.value)}
+          onBlur={() => void setSetting('googleApiKey', keyDraft.trim())}
+          placeholder="Sin clave, Google puede responder 429"
+          className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm"
+        />
+        <p className="mt-1 text-xs text-ink-muted">
+          Gratis en Google Cloud Console. Solo se guarda en este dispositivo.
+        </p>
       </section>
 
       <section className="space-y-2">
