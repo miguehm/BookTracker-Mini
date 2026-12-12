@@ -1,7 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { LibraryPage } from './LibraryPage'
 import { clearLibrary, saveBook } from '@/db/books'
+
+function renderLibrary() {
+  return render(
+    <MemoryRouter>
+      <LibraryPage />
+    </MemoryRouter>,
+  )
+}
 
 beforeEach(async () => {
   await clearLibrary()
@@ -9,7 +18,7 @@ beforeEach(async () => {
 
 describe('LibraryPage', () => {
   it('arranca vacía y añade un libro', async () => {
-    render(<LibraryPage />)
+    renderLibrary()
 
     expect(await screen.findByText('Nada por aquí')).toBeInTheDocument()
 
@@ -38,7 +47,7 @@ describe('LibraryPage', () => {
     await saveBook({ ...base, id: 1, title: 'Pendiente', readingStatus: 'TO_READ' })
     await saveBook({ ...base, id: 2, title: 'En curso', readingStatus: 'READING' })
 
-    render(<LibraryPage />)
+    renderLibrary()
 
     expect(await screen.findByText('Pendiente')).toBeInTheDocument()
     expect(screen.queryByText('En curso')).not.toBeInTheDocument()
@@ -65,7 +74,7 @@ describe('LibraryPage', () => {
     await saveBook({ ...base, id: 1, title: 'Favorito', readingStatus: 'TO_READ', isFavorite: true })
     await saveBook({ ...base, id: 2, title: 'Normal', readingStatus: 'TO_READ' })
 
-    render(<LibraryPage />)
+    renderLibrary()
     expect(await screen.findByText('Favorito')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Solo favoritos' }))
@@ -91,7 +100,7 @@ describe('LibraryPage', () => {
       dateAdded: 1,
     })
 
-    render(<LibraryPage />)
+    renderLibrary()
     expect(await screen.findByText('Solaris')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Borrar Solaris' }))

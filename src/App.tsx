@@ -1,14 +1,17 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { NavLink, Route, Routes } from 'react-router-dom'
 import { BarChart3, Library, Search, Settings } from 'lucide-react'
 import { LibraryPage } from './pages/LibraryPage'
 import { SearchPage } from './pages/SearchPage'
-import { SettingsPage, StatsPage } from './pages/Placeholders'
+import { BookDetailPage } from './pages/BookDetailPage'
+import { StatsPage } from './pages/StatsPage'
+import { SettingsPage } from './pages/SettingsPage'
+import { applyTheme, getTheme } from './db/settings'
 
 const navItems = [
   { to: '/', label: 'Biblioteca', icon: Library, end: true },
   { to: '/search', label: 'Buscar', icon: Search, end: false },
-  { to: '/stats', label: 'Stats', icon: BarChart3, end: false },
+  { to: '/stats', label: 'Datos', icon: BarChart3, end: false },
   { to: '/settings', label: 'Ajustes', icon: Settings, end: false },
 ]
 
@@ -43,10 +46,15 @@ function AppShell({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
+  useEffect(() => {
+    void getTheme().then(applyTheme)
+  }, [])
+
   return (
     <AppShell>
       <Routes>
         <Route path="/" element={<LibraryPage />} />
+        <Route path="/book/:id" element={<BookDetailPage />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/stats" element={<StatsPage />} />
         <Route path="/settings" element={<SettingsPage />} />

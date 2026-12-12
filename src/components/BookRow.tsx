@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Heart, Trash2 } from 'lucide-react'
 import type { Book } from '@/db/schema'
 import { RatingStars } from './RatingStars'
@@ -20,7 +21,9 @@ export function BookRow({ book, onToggleFavorite, onDelete }: BookRowProps) {
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{book.title}</p>
+        <Link to={`/book/${book.id}`} className="block truncate font-medium">
+          {book.title}
+        </Link>
         <p className="truncate text-sm text-ink-muted">{book.authors.join(', ')}</p>
 
         <div className="mt-1 flex items-center gap-2">

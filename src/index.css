@@ -13,7 +13,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --paper: #2b2421;
     --surface: #3a332e;
     --ink: #e8dfd8;
@@ -24,6 +24,18 @@
     --hoja: #7a8c6f;
     --line: #4a4039;
   }
+}
+
+:root[data-theme="dark"] {
+  --paper: #2b2421;
+  --surface: #3a332e;
+  --ink: #e8dfd8;
+  --ink-muted: #c4b8af;
+  --terracotta: #8b5e52;
+  --arena: #4a4039;
+  --miel: #c9a86a;
+  --hoja: #7a8c6f;
+  --line: #4a4039;
 }
 
 @theme inline {
